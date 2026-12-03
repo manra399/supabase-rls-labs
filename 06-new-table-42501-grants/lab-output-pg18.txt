@@ -1,0 +1,52 @@
+PostgREST PostgREST 12.2.12 (cd3cf9e) / PostgreSQL 18.6 
+
+== 1. Broken: the form posts to the new table (logged out)
+   anon POST /leads: {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 401]
+   anon GET  /leads: {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 401]
+   old table still works, anon GET /profiles (RLS, owner-only): [] [HTTP 200]
+
+-- self-check before any fix:
+admin_notes | f | f | not reachable by anon
+leads | f | f | not reachable by anon
+profiles | t | t | RLS on: check its policies
+none (the post-30-Oct default)
+
+== 2. Quick fix A: do what the error hint says (grant to anon) on a table with RLS off
+   anon POST /leads:  [HTTP 201]
+   anon GET  /leads: [{"name":"Carol","email":"carol@example.com","message":"call me on 07700 900123"}, 
+ {"name":"Dan","email":"dan@example.com","message":"hi"}] [HTTP 200]
+   anon DELETE /leads (no delete grant): {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 401]
+
+== 3. Quick fix B: 'grant all on all tables in schema public to anon, authenticated'
+   anon GET /leads: [{"email":"carol@example.com"}] [HTTP 200]
+   anon GET /admin_notes (table nobody asked about): [{"note":"refund for bob@example.com, card ending 4242"}] [HTTP 200]
+   anon DELETE /leads:  [HTTP 204]
+   rows left in leads: 0
+   anon GET /profiles (RLS still on, no anon policy): [] [HTTP 200]
+-- self-check after fix B:
+admin_notes | f | t | OPEN: anyone can read every row
+leads | f | t | OPEN: anyone can read every row
+profiles | t | t | RLS on: check its policies
+none (the post-30-Oct default)
+
+== 4. Quick fix C: put the old default back ('alter default privileges ... grant all on tables to anon, authenticated')
+   a table made a week later, anon GET /invoices: [{"customer_email":"erin@example.com","amount":1200}] [HTTP 200]
+-- self-check after fix C:
+admin_notes | f | f | not reachable by anon
+invoices | f | t | OPEN: anyone can read every row
+leads | f | f | not reachable by anon
+profiles | t | t | RLS on: check its policies
+DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+
+== 5. Right fix: grant only what the form needs, RLS on, insert-only policy
+   fix.sql applied
+   anon POST /leads (form works):  [HTTP 201]
+   anon GET  /leads: {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 401]
+   signed-in stranger GET /leads: {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 403]
+   anon POST with return=representation (insert().select() in supabase-js): {"code":"42501","details":null,"hint":null,"message":"permission denied for table leads"} [HTTP 401]
+   rows in leads (server view): 2
+-- self-check after the right fix:
+admin_notes | f | f | not reachable by anon
+leads | t | f | RLS on: check its policies
+profiles | t | t | RLS on: check its policies
+none (the post-30-Oct default)

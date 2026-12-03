@@ -1,0 +1,38 @@
+== 1. Broken: profile trigger without SECURITY DEFINER
+    ERROR:  permission denied for schema public
+    LINE 1: insert into public.profiles(id,email,full_name,phone) values...
+                        ^
+    QUERY:  insert into public.profiles(id,email,full_name,phone) values (new.id,new.email,new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'phone')
+    CONTEXT:  PL/pgSQL function public.handle_new_user() line 1 at SQL statement
+    ERROR:  permission denied for schema public
+    LINE 1: insert into public.profiles(id,email,full_name,phone) values...
+                        ^
+    QUERY:  insert into public.profiles(id,email,full_name,phone) values (new.id,new.email,new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'phone')
+    CONTEXT:  PL/pgSQL function public.handle_new_user() line 1 at SQL statement
+users=0
+== 1b. Broken even with grants: RLS check auth.uid()=id during sign-up
+    ERROR:  new row violates row-level security policy for table "profiles"
+    CONTEXT:  SQL statement "insert into public.profiles(id,email,full_name,phone) values (new.id,new.email,new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'phone')"
+    PL/pgSQL function handle_new_user() line 1 at SQL statement
+    ERROR:  new row violates row-level security policy for table "profiles"
+    CONTEXT:  SQL statement "insert into public.profiles(id,email,full_name,phone) values (new.id,new.email,new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'phone')"
+    PL/pgSQL function handle_new_user() line 1 at SQL statement
+== 2. Broken: app inserts its own profile right after signUp, email confirmation on (no session yet = anon)
+    ERROR:  new row violates row-level security policy for table "profiles"
+== 3. Common AI fix A: disable RLS on profiles
+    reads: anon=2 stranger=2 owner(alice)=2
+    anon sees:
+      alice@example.com|+447700900001
+      bob@example.com|+447700900002
+== 4. Common AI fix B: policies 'using (true)' / 'with check (true)'
+    reads: anon=2 stranger=2 owner(alice)=2
+    carol signed up but has no profile row yet (client-side insert pending); anon writes it first:
+      inserted as anon: not carol
+== 5. Right fix: SECURITY DEFINER trigger, empty search_path, RLS kept, owner-only read
+    users=2 profiles=2
+    reads: anon=0 stranger=0 owner(alice)=1
+    anon direct insert:
+      ERROR:  new row violates row-level security policy for table "profiles"
+    can a signed-in user call the trigger function by rpc?
+      ERROR:  permission denied for function handle_new_user
+PostgreSQL 17.11 (Debian 17.11-1.pgdg13+

@@ -1,0 +1,16 @@
+ef_search=40 iterative_scan=off
+Limit (actual time=0.155..0.155 rows=0 loops=1)
+  ->  Index Scan using d_embedding_idx on d (actual time=0.155..0.155 rows=0 loops=1)
+        Order By: (embedding <=> '[1,0,0]'::vector)
+        Filter: (owner = current_setting('app.uid'::text, true))
+        Rows Removed by Filter: 40
+Planning Time: 0.118 ms
+Execution Time: 0.186 ms
+index scan, iterative off: rows returned = 0
+index scan, iterative relaxed_order: rows returned = 3
+Limit
+  ->  Sort
+        Sort Key: ((embedding <=> '[1,0,0]'::vector))
+        ->  Seq Scan on d
+              Filter: (owner = current_setting('app.uid'::text, true))
+planner free to choose (it picks a seq scan here, small table): rows returned = 3

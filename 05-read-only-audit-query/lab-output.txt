@@ -1,0 +1,23 @@
+== image: postgres:17 (17.11 (Debian 17.11-1.pgdg13+2))
+== audit, inherited app
+critical | Policy that is always true for everyone (read) | public.orders : Enable read access for all users
+critical | RLS off, readable by anyone with the public key | public.profiles
+high | Policy trusts user_metadata (users can edit it themselves) | public.projects : admins see all
+high | SECURITY DEFINER function anyone can call through the API | public.get_user_email(uid uuid)
+high | View runs with its owner's rights (no security_invoker), readable by anon | public.payment_summary
+medium | Public storage bucket (anyone with a file URL can download) | storage.buckets : avatars
+medium | Public storage bucket (anyone with a file URL can download) | storage.buckets : invoices
+medium | SECURITY DEFINER function without a pinned search_path | public.get_user_email
+== are the flags real? (as a logged-out visitor)
+profiles rows read: 2
+orders rows read: 2
+payment_summary rows read: 1
+get_user_email(bob): bob@example.com
+notes rows read: 0
+== as a signed-in stranger who set user_metadata.role=admin on their own account
+ERROR:  new row violates row-level security policy for table "projects"
+projects rows read: 1
+== fix
+== audit after fix
+(no rows)
+anon reads after fix: profiles=0 orders=0 payment_summary=0

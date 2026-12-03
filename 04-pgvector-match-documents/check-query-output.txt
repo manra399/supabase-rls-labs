@@ -1,0 +1,18 @@
+== A. template as shipped (RLS off, default execute to public)
+ table_name | rls_on | policies |  function_name  | runs_as_owner | anon_can_call 
+------------+--------+----------+-----------------+---------------+---------------
+ documents  | f      |        0 | match_documents | f             | t
+(1 row)
+
+== B. RLS on, security definer
+ table_name | rls_on | policies |  function_name  | runs_as_owner | anon_can_call 
+------------+--------+----------+-----------------+---------------+---------------
+ documents  | t      |        0 | match_documents | t             | t
+(1 row)
+
+== C. page's fix migration, verbatim
+ table_name | rls_on | policies |  function_name  | runs_as_owner | anon_can_call 
+------------+--------+----------+-----------------+---------------+---------------
+ documents  | t      |        2 | match_documents | f             | f
+(1 row)
+

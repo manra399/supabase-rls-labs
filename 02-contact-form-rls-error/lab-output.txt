@@ -1,0 +1,46 @@
+== 1. Insert-only policy for anon (the correct starting point)
+NOTICE:  table "contact_submissions" does not exist, skipping
+   form posts with Prefer: return=minimal (supabase-js .insert(row)):            201 
+   form posts with Prefer: return=representation (.insert(row).select()):       401 {"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"contact_submissions\""}
+   anon reads the table:                                                        []
+   rows in table after both posts: 3
+== 2. AI fix A: add 'Enable read access for all users' (select using (true)) so .select() stops failing
+   form posts with return=representation:                                       201 [{"id":"30a39de3-eb4a-4b3d-9bcb-19bf9d2e5207","name":"Eve","email":"eve@example.com","phone":null,"message":"hello","status":"new","created_at":"2026-11-24T11:15:11.246702+00:00"}]
+   anon reads every submission:  [{"name":"Bob Client","email":"bob@example.com","phone":"+447700900002","status":"new"}, 
+ {"name":"Dana Client","email":"dana@example.com","phone":"+447700900004","status":"new"}, 
+ {"name":"Eve","email":"eve@example.com","phone":null,"status":"new"}]
+== 3. AI fix B: disable RLS on the table
+   anon reads:   [{"name":"Bob Client","email":"bob@example.com","phone":"+447700900002","status":"new"}, 
+ {"name":"Dana Client","email":"dana@example.com","phone":"+447700900004","status":"new"}]
+   anon edits Bob's message (PATCH): 204
+   anon deletes all rows (DELETE ?id=not.is.null): 204
+   rows left: 0
+== 4. AI fix C: 'for all to public using (true)' (one policy that 'fixes everything')
+   anon reads:   [{"name":"Bob Client","email":"bob@example.com","phone":"+447700900002","status":"new"}, 
+ {"name":"Dana Client","email":"dana@example.com","phone":"+447700900004","status":"new"}]
+   anon deletes all rows: 204
+   rows left: 0
+== 5. Insert-only policy still lets anon set fields it should not (status, created_at)
+   anon posts status=closed, created_at=2020: 201 
+   stored: status=closed created_at=2020-01-01
+   fix: column-level grant (revoke insert, grant insert (name,email,phone,message))
+   anon posts status=closed again: 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for table contact_submissions"}
+   anon posts only the form fields: 201 
+== 6. Right fix, complete: insert-only for anon + column grant + length checks + admin-only read
+   anon submits (return=minimal):        201 
+   anon submits (return=representation): 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for table contact_submissions"}
+   anon reads:                           {"code":"42501","details":null,"hint":null,"message":"permission denied for table contact_submissions"}
+   signed-in customer (Alice) reads:     []
+   admin (app_metadata.role=admin) reads: [{"name":"Bob Client","email":"bob@example.com","phone":"+447700900002","status":"new"}, 
+ {"name":"Dana Client","email":"dana@example.com","phone":"+447700900004","status":"new"}, 
+ {"name":"Eve","email":"eve@example.com","phone":null,"status":"new"}]
+   anon deletes:  401 {"code":"42501","details":null,"hint":null,"message":"permission denied for table contact_submissions"}
+   anon posts a 6000-char message: 400 {"code":"23514","details":null,"hint":null,"message":"new row for relation \"contact_submissions\" violates check constraint \"msg_len\""}
+   rows: 3
+== 7. Read-only check: which tables let anon read or delete (run in the SQL editor)
+   (contact_submissions: read-all policy; newsletter: insert-only, should NOT appear; quote_requests: RLS off)
+quote_requests|RLS OFF: anon can read/write everything granted
+contact_submissions|policy Enable read access for all users (select) using true
+-- versions
+PostgreSQL 17.11 (Debian 17.11-1.pgdg13+
+24/Nov/2026:11:15:03 +0000: Starting PostgREST 12.2.12 (cd3cf9e)...

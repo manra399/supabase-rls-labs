@@ -1,0 +1,40 @@
+# Supabase RLS labs
+
+Reproducible labs for the database mistakes we see most in apps built with Lovable, Bolt, Claude Code and other AI builders on Supabase. Each lab starts the real pieces in Docker (Postgres, PostgREST, Storage API), reproduces the error people search for, applies the quick fixes an AI assistant usually suggests, shows what those fixes expose, and then proves a safe fix.
+
+Everything runs locally on synthetic data. No real app or Supabase project is touched. The JWT secrets in the scripts are throwaway local values.
+
+Each folder has the script, the SQL, and the output we got (`lab-output*.txt`), so you can read the result without running anything.
+
+| Lab | Error or question | What it shows | Guide |
+|---|---|---|---|
+| [01-signup-trigger-errors](01-signup-trigger-errors/) | Sign-up fails: “Database error saving new user” | The two usual AI fixes (RLS off, `using (true)`) let a logged-out visitor read every profile's email and phone. | [guide](https://patchlabs.dev/learn/lovable-authentication-errors) |
+| [02-contact-form-rls-error](02-contact-form-rls-error/) | Contact form: “new row violates row-level security policy” | The three usual AI fixes let anyone read, and in two cases delete, every form submission. | [guide](https://patchlabs.dev/learn/lovable-contact-form-rls-error) |
+| [03-storage-upload-errors](03-storage-upload-errors/) | Storage uploads fail (RLS, size limit, quota) | “Make the bucket public” exposes files by URL; a no-role policy lets anon list, download and delete other users' files. | [guide](https://patchlabs.dev/learn/lovable-supabase-storage-errors) |
+| [04-pgvector-match-documents](04-pgvector-match-documents/) | AI document search (pgvector `match_documents`) leaks across users | SECURITY DEFINER on `match_documents` hands one user's chunks to another and to anon; RLS off lets anon plant a poisoned chunk. | [guide](https://patchlabs.dev/learn/supabase-pgvector-rag-leaks) |
+| [05-read-only-audit-query](05-read-only-audit-query/) | One read-only SQL query that lists what strangers can get past | One query flags open tables, policies, views, functions and buckets; each flag confirmed as a visitor and as a stranger. | [guide](https://patchlabs.dev/learn/lovable-app-due-diligence) |
+| [06-new-table-42501-grants](06-new-table-42501-grants/) | “permission denied for table” (42501) on a new table after Supabase's 30 Oct 2026 grant change | All three quick fixes made data public; one opened a deliberately locked table and let anon delete every row. | [guide](https://patchlabs.dev/learn/supabase-permission-denied-new-table) |
+
+## Run one
+
+You need Docker and Python 3. Each lab cleans up and recreates its own containers.
+
+```bash
+cd 06-new-table-42501-grants
+./lab.sh
+```
+
+Ports used are bound to 127.0.0.1 only. Postgres images are pulled from Docker Hub (`postgres:17`, `postgres:18`, `pgvector/pgvector:pg17`), plus `postgrest/postgrest:v12.2.12` and `supabase/storage-api:v1.98.5` where noted.
+
+## Check your own project
+
+- Free static check of a public repo's migrations, no sign-up: https://patchlabs.dev/tools/rls-check
+- Open-source CLI and GitHub Action: https://github.com/manra399/patchlabs-cli
+
+## Notes
+
+- Supabase's own grant change for new tables (30 Oct 2026) is described in the Supabase changelog; lab 06 shows the effect on a fresh database.
+- The Supabase auth and storage schemas are stood in by small shims (`shim.sql`), not the full Supabase stack. Where a result depends on the real server, the lab uses it (PostgREST, Storage API).
+- Found something that does not reproduce, or a pattern we should add? Open an issue.
+
+Made by [PatchLabs](https://patchlabs.dev). MIT licence.

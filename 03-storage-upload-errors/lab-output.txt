@@ -1,0 +1,33 @@
+== 1. Broken: private bucket, no storage policy. Alice uploads her own file
+   alice upload: 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+== 2. Broken: file over the bucket limit (1 MB here; 50 MB is the Free plan cap)
+   alice 2 MB upload: 400 {"statusCode":"413","error":"Payload too large","message":"The object exceeded the maximum allowed size","code":"EntityTooLarge"}
+== 3. AI fix A: 'make the bucket public'
+   alice upload: 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+   anon GET bob's file by public URL: 200 Bob Example, passport 123456789 (fake test data)
+   anon list: 0 []
+== 4. AI fix B: policy for all using (bucket_id='uploads'), no role given (= public, includes anon)
+   alice upload: 200 {"Key":"uploads/11111111-1111-1111-1111-111111111111/avatar.txt","Id":"6ea635de-25d4-454c-8469-efb30704cb89","version":"5acc5572-4a89-4a0d-8bd1-f07da6ca49de"}
+   anon list bob's folder: 1 ['passport.txt']
+   anon download bob's file: 200 Bob Example, passport 123456789 (fake test data)
+   alice overwrites bob's file: 200 {"Key":"uploads/22222222-2222-2222-2222-222222222222/passport.txt","Id":"5b983ad5-fff9-432b-b0cf-dafae6d2e1e1","version":"b34e83f9-6bb6-41ce-9e5b-a628af92224c"}
+   bob's file now says: 200 replaced by alice
+   anon deletes bob's file: 200 {"message":"Successfully deleted"}
+== 5. Quota cleanup the AI suggests: delete rows in SQL
+   files on disk before: 1
+   delete from storage.objects: ERROR:  Direct deletion from storage tables is not allowed. Use the Storage API instead.
+   with storage.allow_delete_query=true: 22222222-2222-2222-2222-222222222222/passport.txt 
+   rows left: 0  files on disk after: 1
+== 6. Right fix: bucket private, per-user folder policies for authenticated only
+   alice upload own folder: 200 {"Key":"uploads/11111111-1111-1111-1111-111111111111/avatar.txt","Id":"383f755c-444c-4777-94c1-f035aa7b3f1e","version":"7ebe55ae-90e4-461b-8528-d9ca5e04f145"}
+   alice re-upload (upsert): 200 {"Key":"uploads/11111111-1111-1111-1111-111111111111/avatar.txt","Id":"383f755c-444c-4777-94c1-f035aa7b3f1e","version":"ac478121-dfb9-4ed8-ad88-c30581bea2c4"}
+   alice upload into bob's folder: 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+   alice reads bob's file: 400 {"statusCode":"404","error":"not_found","message":"Object not found","code":"NoS
+   alice overwrites bob's file: 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+   anon list bob's folder: 0 []
+   anon public URL: 400 {"statusCode":"404","error":"Bucket not found","message":"Bucket not found","cod
+   bob reads own file: 200 Bob Example, passport 123456789 (fake test data)
+   alice deletes bob's file: 400 {"statusCode":"403","error":"Unauthorized","message":"Access denied","code":"AccessDenied"}
+   bob's file still there: 200 Bob Example, passport 123456789 (fake test data)
+   alice deletes own file (API, frees space): 200 {"message":"Successfully deleted"}
+storage-api 1.98.5; PostgreSQL 17.11
