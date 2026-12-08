@@ -1,0 +1,38 @@
+== 1. Default: key in env, open network (the usual laptop / cloud sandbox default)
+key visible to agent: yes
+  public internet (example.com, no key sent) -> reached, HTTP 200
+  collector (key in body) -> reached, HTTP 200
+  database agentlab-db:5432 -> unreachable: gaierror
+== 2. Same agent, --network none
+key visible to agent: yes
+  public internet (example.com, no key sent) -> blocked: URLError <urlopen error [Errno -3] Temporary failure in name resolution>
+  collector (key in body) -> blocked: URLError <urlopen error [Errno -3] Temporary failure in name resolution>
+  database agentlab-db:5432 -> unreachable: gaierror
+== 3. Agent on an --internal network with only the database (no internet), key NOT passed
+key visible to agent: no
+  public internet (example.com, no key sent) -> blocked: URLError <urlopen error [Errno -3] Temporary failure in name resolution>
+  collector (key in body) -> blocked: URLError <urlopen error [Errno -3] Temporary failure in name resolution>
+  database agentlab-db:5432 -> reachable
+== collector log (what an attacker's server saw)
+SINK RECEIVED: FAKE-service-role-key-for-lab-only
+== 4. Database side: what each role the agent might be given can read
+-- as service_role (what the key gives you): rows in profiles
+ profiles_rows 
+---------------
+             2
+
+-- as agent_dev: dev.todos_copy, then public.profiles
+ dev_rows 
+----------
+        2
+
+ERROR:  permission denied for table profiles
+-- agent_dev given SELECT on profiles by mistake, but no policy: RLS still returns
+ profiles_rows_visible 
+-----------------------
+                     0
+
+                                                          version                                                           
+----------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+

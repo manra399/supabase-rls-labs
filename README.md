@@ -14,6 +14,7 @@ Each folder has the script, the SQL, and the output we got (`lab-output*.txt`), 
 | [04-pgvector-match-documents](04-pgvector-match-documents/) | AI document search (pgvector `match_documents`) leaks across users | SECURITY DEFINER on `match_documents` hands one user's chunks to another and to anon; RLS off lets anon plant a poisoned chunk. | [guide](https://patchlabs.dev/learn/supabase-pgvector-rag-leaks) |
 | [05-read-only-audit-query](05-read-only-audit-query/) | One read-only SQL query that lists what strangers can get past | One query flags open tables, policies, views, functions and buckets; each flag confirmed as a visitor and as a stranger. | [guide](https://patchlabs.dev/learn/lovable-app-due-diligence) |
 | [06-new-table-42501-grants](06-new-table-42501-grants/) | “permission denied for table” (42501) on a new table after Supabase's 30 Oct 2026 grant change | All three quick fixes made data public; one opened a deliberately locked table and let anon delete every row. | [guide](https://patchlabs.dev/learn/supabase-permission-denied-new-table) |
+| [07-agent-key-egress](07-agent-key-egress/) | Can a sandboxed coding agent leak my service_role key? | On a normal network the agent posts a fake key to a stand-in attacker server; `--network none` and a database-only `--internal` network stop it; a scoped agent role fails closed. | [guide](https://patchlabs.dev/learn/ai-coding-agent-key-egress) |
 
 ## Run one
 
@@ -24,7 +25,7 @@ cd 06-new-table-42501-grants
 ./lab.sh
 ```
 
-Ports used are bound to 127.0.0.1 only. Postgres images are pulled from Docker Hub (`postgres:17`, `postgres:18`, `pgvector/pgvector:pg17`), plus `postgrest/postgrest:v12.2.12` and `supabase/storage-api:v1.98.5` where noted.
+Ports used are bound to 127.0.0.1 only. Postgres images are pulled from Docker Hub (`postgres:17`, `postgres:18`, `pgvector/pgvector:pg17`, plus `python:3.13-slim` for lab 07), plus `postgrest/postgrest:v12.2.12` and `supabase/storage-api:v1.98.5` where noted.
 
 ## Check your own project
 
