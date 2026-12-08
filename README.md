@@ -15,6 +15,7 @@ Each folder has the script, the SQL, and the output we got (`lab-output*.txt`), 
 | [05-read-only-audit-query](05-read-only-audit-query/) | One read-only SQL query that lists what strangers can get past | One query flags open tables, policies, views, functions and buckets; each flag confirmed as a visitor and as a stranger. | [guide](https://patchlabs.dev/learn/lovable-app-due-diligence) |
 | [06-new-table-42501-grants](06-new-table-42501-grants/) | “permission denied for table” (42501) on a new table after Supabase's 30 Oct 2026 grant change | All three quick fixes made data public; one opened a deliberately locked table and let anon delete every row. | [guide](https://patchlabs.dev/learn/supabase-permission-denied-new-table) |
 | [07-agent-key-egress](07-agent-key-egress/) | Can a sandboxed coding agent leak my service_role key? | On a normal network the agent posts a fake key to a stand-in attacker server; `--network none` and a database-only `--internal` network stop it; a scoped agent role fails closed. | [guide](https://patchlabs.dev/learn/ai-coding-agent-key-egress) |
+| [08-lock-one-column](08-lock-one-column/) | How do I stop users changing price or status when RLS lets them update their row? | Owner-only policy lets a customer set price to 0.01; column grants block it but break forms that resend the row; a trigger blocks only real changes; a security definer function without an ownership check lets anyone, even logged out, cancel others' orders. | [guide](https://patchlabs.dev/learn/supabase-lock-column-rls) |
 
 ## Run one
 
