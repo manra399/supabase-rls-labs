@@ -1,0 +1,28 @@
+Lab 09, 09 Dec 2026 05:14 UTC
+Python SDK: mcp 2.3.0
+TypeScript SDK: @modelcontextprotocol/sdk 1.32.2
+
+A. Hand-rolled server, no checks (127.0.0.1:7101)
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 200  secret returned: YES
+B. Hand-rolled server + Host/Origin check (127.0.0.1:7102)
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 421  secret returned: no
+C. Python SDK, streamable_http_app(host='127.0.0.1')
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 421  secret returned: no
+D. Python SDK, streamable_http_app(host='0.0.0.0')
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 200  secret returned: YES
+E. TypeScript SDK, express() + transport defaults
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 200  secret returned: YES
+F. TypeScript SDK, createMcpExpressApp()
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 403  secret returned: no
+G. TypeScript SDK, createMcpExpressApp({host:'0.0.0.0'})
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 200  secret returned: YES
+H. TypeScript SDK, express() + transport enableDnsRebindingProtection, allowedHosts
+  normal  HTTP 200  secret returned: YES
+  rebind  HTTP 403  secret returned: no
