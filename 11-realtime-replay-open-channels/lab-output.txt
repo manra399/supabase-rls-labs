@@ -1,0 +1,20 @@
+PostgreSQL 17.11 · realtime.messages emulated, Realtime server not run
+
+== 1. The docs-style policy: any signed-in user can receive broadcasts, using (true)
+   Alice joins dm:alice-carol:      2 stored messages visible: my new address is 4 Elm Road | door code 4471
+   Bob (not a member) joins it:     2 stored messages visible: my new address is 4 Elm Road | door code 4471
+   Bob stores a message in it:      accepted: stored in the channel, replayed to everyone who joins
+
+== 2. Extension-only policy for anon and authenticated: extension = 'broadcast'
+   A visitor with the public key:   2 stored messages visible: my new address is 4 Elm Road | door code 4471
+
+== 3. Fix: check the channel against a membership table; separate persistence insert policy
+   Alice joins dm:alice-carol:      2 stored messages visible: my new address is 4 Elm Road | door code 4471
+   Bob joins it:                    0 stored messages visible: 
+   A visitor with the public key:   0 stored messages visible: 
+   Bob stores a message in it:      ERROR:  new row violates row-level security policy for table "messages"
+
+== 4. patchlabs-cli (0.11.7+) on the same policies, read as SQL text
+   high      PL-045  Realtime channels open to every user, with stored messages replayable  supabase/migrations/1_open.sql:3
+   medium    PL-045  Realtime channels open to every user, with stored messages replayable  supabase/migrations/1_open.sql:1
+   low       PL-045  Realtime channels open to every user, with stored messages replayable  supabase/migrations/1_open.sql:2
