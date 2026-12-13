@@ -1,0 +1,26 @@
+PostgREST PostgREST 12.2.12 (cd3cf9e) / PostgreSQL 18.6 
+
+== 1. Paid tier on profiles + 'Users can update own profile'
+   paywall: alice tier=free active_sub=f; bob active_sub=f
+   Alice (free, signed in) PATCH /profiles membership_tier=pro:  [HTTP 204, rows: 1]
+   paywall: alice tier=pro active_sub=f; bob active_sub=f
+
+== 2. subscriptions table with owner insert/update policies
+   Alice POST /subscriptions status=active until 2099:  [HTTP 201, rows: 1]
+   Bob (canceled 3 days ago) PATCH his own row back to active:  [HTTP 204, rows: 1]
+   paywall: alice tier=free active_sub=t; bob active_sub=t
+   Bob tries Alice's row (RLS row check still works):  [HTTP 204, rows: 0]
+
+== 3. Fix: users read paid state, only the webhook (service role) writes it
+   Alice PATCH membership_tier=pro: {"code":"42501","details":null,"hint":null,"message":"membership_tier is set by the payments webhook only"} [HTTP 403]
+   Alice PATCH display_name (still allowed):  [HTTP 204, rows: 1]
+   Alice POST /subscriptions status=active: {"code":"42501","details":null,"hint":null,"message":"permission denied for table subscriptions"} [HTTP 403]
+   Bob PATCH his canceled row to active: {"code":"42501","details":null,"hint":null,"message":"permission denied for table subscriptions"} [HTTP 403]
+   Alice reads her own subscriptions: [] [HTTP 200, rows: 0]
+   webhook (service_role) upserts Alice's paid subscription:  [HTTP 201, rows: 1]
+   webhook (service_role) sets Alice's tier=pro:  [HTTP 204, rows: 1]
+   paywall: alice tier=pro active_sub=t; bob active_sub=f
+
+== 4. Read-only check: tables the webhook writes that signed-in users can also write
+public.profiles: UPDATE policy "Users can update own profile"
+triggers guarding writes: profiles profiles_lock_paid_columns
