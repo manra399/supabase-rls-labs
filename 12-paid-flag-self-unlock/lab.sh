@@ -63,6 +63,8 @@ begin
   end if;
   return new;
 end $$;
+-- Enough here because users have no insert policy on profiles. If yours do, use the insert-or-update version:
+-- https://patchlabs.dev/learn/lovable-payments-paid-access#fix
 create trigger profiles_lock_paid_columns before update on public.profiles for each row execute function public.profiles_lock_paid_columns();
 SQL
 reload
