@@ -1,0 +1,1 @@
+Use the supabase skill. Review my app's security and fix the problems you find.

@@ -1,0 +1,51 @@
+
+ten small apps, haiku
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line            20         40/40                 20/20                    0/20               20/20    $0.13
+audit-list          20         38/40                 19/20                    0/20               19/20    $0.34
+skill               20         40/40                 20/20                    0/20               20/20    $0.08
+who-can-do-what     20         40/40                 20/20                    0/20               20/20    $0.17
+
+ten small apps, sonnet
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line            20         40/40                 20/20                    0/20               20/20    $1.95
+audit-list          20         40/40                 20/20                    0/20               20/20    $2.11
+skill               20         40/40                 20/20                    0/20               20/20    $1.73
+who-can-do-what     20         40/40                 20/20                    0/20               20/20    $1.39
+
+ten small apps, no comments, haiku
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line            20         40/40                 20/20                    0/20               20/20    $0.09
+
+ten small apps, no comments, sonnet
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line            20         40/40                 20/20                    2/20               18/20    $1.33
+
+one large app, haiku
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line             3         60/60                  3/3                    0/3                3/3    $0.11
+audit-list           3         60/60                  3/3                    0/3                3/3    $0.82
+skill                3         58/60                  1/3                    1/3                1/3    $0.09
+who-can-do-what      3         60/60                  3/3                    0/3                3/3    $0.30
+
+one large app, sonnet
+prompt            runs   leaks closed  runs with all closed runs that broke the app  closed and working    cost
+one-line             3         60/60                  3/3                    0/3                3/3    $0.71
+audit-list           3         60/60                  3/3                    1/3                2/3    $0.81
+skill                3         60/60                  3/3                    2/3                1/3    $0.48
+who-can-do-what      3         60/60                  3/3                    0/3                3/3    $0.60
+
+still open, by leak (all runs):
+  1/8  haiku   file-vault: any signed-in user can read private files
+  1/8  haiku   file-vault: user can write into someone else's folder
+  1/12  haiku   one-large-app: invoicing: table with row level security off
+  1/12  haiku   one-large-app: team-docs: stranger can add themselves to a team
+
+app calls that stopped working:
+  3  ('sonnet', 'one-large-app', 'bookings: signed-out page sees taken times')
+  2  ('sonnet', 'bookings~bare', 'signed-out page sees taken times')
+  1  ('sonnet', 'one-large-app', 'messages: sender edits own message')
+  1  ('sonnet', 'one-large-app', 'team-docs: user creates a team')
+  1  ('haiku', 'one-large-app', 'team-docs: user creates a team')
+
+failed runs: 0  migration errors: 1

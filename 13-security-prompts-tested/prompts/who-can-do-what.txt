@@ -1,0 +1,7 @@
+For every table, view, database function and storage bucket in this app, work out who can read, add, change and delete rows:
+1. a visitor who is not signed in,
+2. a signed-in user who does not own the row,
+3. the owner, including which columns of their own row they can change.
+Judge it from the SQL rules, not from what the app's screens show, because anyone can call the database directly.
+Compare each answer with what the app's own code needs. Where someone can do more than that, close it. Where the app needs the access, keep it working.
+Finish with a table of every object and who can do what after your changes.
